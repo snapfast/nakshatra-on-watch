@@ -24,9 +24,9 @@
 
 ## 📥 Download & Install (Android 8.0+)
 
-| Package | Version | Size | SHA-256 |
+| Package | Version | Size | Checksum |
 |---|---|---|---|
-| [`NakshatraOnWatch-v1.0.0.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk) | `v1.0.0` | `1.55 MB` | `a9dfb2c90d7f22a28ee74492151f6fcc5ea7160e53ad9c3fc0ac078fa67ccdda` |
+| [`NakshatraOnWatch-v1.0.0.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk) | `v1.0.0` | `~1.55 MB` | [`NakshatraOnWatch-v1.0.0.apk.sha256`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk.sha256) |
 
 1. Tap the **Download Android APK** button above on your Android phone (Android 8.0 / API 26 or newer).
 2. Open the downloaded `NakshatraOnWatch-v1.0.0.apk` and allow **Install unknown apps** for your browser or file manager if prompted.
@@ -72,21 +72,23 @@
 ./gradlew assembleRelease
 ```
 
-### Signing a Public Release APK
-Android requires release APKs to be signed before users can install them. Create a local keystore (kept **outside** git):
+### Release Signing (Optional)
+`./gradlew assembleRelease` builds an installable, R8-minified APK out of the box (automatically using Android's built-in debug signing when no custom keystore is configured).
+
+For Play Store or persistent-key distribution, optionally create a local keystore (kept **outside** git):
 
 ```bash
 keytool -genkeypair -v -keystore release-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias nakshatra
 ```
 
-Configure signing via a gitignored `keystore.properties` file in the project root:
+Configure it via a gitignored `keystore.properties` file in the project root:
 ```properties
 storeFile=/absolute/path/to/release-keystore.jks
 storePassword=your_store_password
 keyAlias=nakshatra
 keyPassword=your_key_password
 ```
-Or configure GitHub Actions repository secrets (`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`) and push a `v*` tag to trigger `.github/workflows/release.yml`.
+Or configure GitHub Actions repository secrets (`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`) before pushing a `v*` tag to `.github/workflows/release.yml`.
 
 ---
 
