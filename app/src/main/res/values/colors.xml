@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="clean_white">#FFFFFF</color>
+    <color name="clean_surface_subtle">#FAF9F5</color>
+    <color name="clean_ink_primary">#18181B</color>
+    <color name="clean_ink_secondary">#6B6860</color>
+    <color name="clean_yellow_primary">#EAB308</color>
+    <color name="clean_yellow_bright">#FACC15</color>
+    <color name="clean_yellow_soft">#FEF9C3</color>
+</resources>

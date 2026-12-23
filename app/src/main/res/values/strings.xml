@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Nakshatra On Watch</string>
+    <string name="app_subtitle">Vedic Lunar Astrological Monitor</string>
+    <string name="notification_channel_monitoring">Nakshatra Monitoring</string>
+    <string name="notification_channel_monitoring_desc">Displays active Moon Nakshatra status</string>
+    <string name="notification_channel_alerts">Nakshatra Transitions</string>
+    <string name="notification_channel_alerts_desc">Alerts when Moon is changing or has entered a new Nakshatra</string>
+    <string name="foreground_service_title">🌙 %1$s (Pada %2$d)</string>
+    <string name="foreground_service_text">Next: %1$s in %2$s</string>
+</resources>
