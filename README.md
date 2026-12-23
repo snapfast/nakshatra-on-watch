@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR_GITHUB_USERNAME/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk">
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk">
     <img src="docs/assets/download-android-apk.png" alt="Download Android APK v1.0.0" width="300" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR_GITHUB_USERNAME/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk"><strong>Direct APK Download (v1.0.0 · 1.55 MB)</strong></a>
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk"><strong>Direct APK Download (v1.0.0 · 1.55 MB)</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/YOUR_GITHUB_USERNAME/nakshatra-on-watch/releases/latest">All Releases &amp; SHA-256</a>
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest">All Releases &amp; SHA-256</a>
   &nbsp;·&nbsp;
   <a href="LICENSE">MIT License</a>
 </p>
@@ -26,7 +26,7 @@
 
 | Package | Version | Size | SHA-256 |
 |---|---|---|---|
-| [`NakshatraOnWatch-v1.0.0.apk`](https://github.com/YOUR_GITHUB_USERNAME/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk) | `v1.0.0` | `1.55 MB` | `a9dfb2c90d7f22a28ee74492151f6fcc5ea7160e53ad9c3fc0ac078fa67ccdda` |
+| [`NakshatraOnWatch-v1.0.0.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk) | `v1.0.0` | `1.55 MB` | `a9dfb2c90d7f22a28ee74492151f6fcc5ea7160e53ad9c3fc0ac078fa67ccdda` |
 
 1. Tap the **Download Android APK** button above on your Android phone (Android 8.0 / API 26 or newer).
 2. Open the downloaded `NakshatraOnWatch-v1.0.0.apk` and allow **Install unknown apps** for your browser or file manager if prompted.
