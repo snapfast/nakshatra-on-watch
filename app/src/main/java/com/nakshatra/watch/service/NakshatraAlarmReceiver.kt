@@ -12,7 +12,7 @@ import kotlin.math.abs
 
 /**
  * BroadcastReceiver triggered by AlarmManager on exact Nakshatra, Pada,
- * Hora, and 1-hour warning boundaries.
+ * and Hora boundaries.
  */
 class NakshatraAlarmReceiver : BroadcastReceiver() {
 
@@ -31,12 +31,12 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_EXACT_TRANSITION = "com.nakshatra.watch.ACTION_EXACT_TRANSITION"
-        const val ACTION_UPCOMING_TRANSITION = "com.nakshatra.watch.ACTION_UPCOMING_TRANSITION"
         const val ACTION_PADA_TRANSITION = "com.nakshatra.watch.ACTION_PADA_TRANSITION"
         const val ACTION_HORA_TRANSITION = "com.nakshatra.watch.ACTION_HORA_TRANSITION"
+        private const val LEGACY_ACTION_UPCOMING_TRANSITION = "com.nakshatra.watch.ACTION_UPCOMING_TRANSITION"
 
         private const val REQUEST_CODE_EXACT = 2001
-        private const val REQUEST_CODE_UPCOMING = 2002
+        private const val REQUEST_CODE_LEGACY_UPCOMING = 2002
         private const val REQUEST_CODE_PADA = 2003
         private const val REQUEST_CODE_HORA = 2004
 
@@ -53,21 +53,20 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
 
             val now = System.currentTimeMillis()
             val exactTime = info.nextTransitionEpochMillis + BOUNDARY_BUFFER_MS
-            val upcomingTime = info.nextTransitionEpochMillis - 3_600_000L
             val padaTime = info.nextPadaEpochMillis + BOUNDARY_BUFFER_MS
             val horaTime = info.hora.currentHora.endEpochMillis + BOUNDARY_BUFFER_MS
 
             val exactPending = createPendingIntent(context, ACTION_EXACT_TRANSITION, REQUEST_CODE_EXACT)
-            val upcomingPending = createPendingIntent(context, ACTION_UPCOMING_TRANSITION, REQUEST_CODE_UPCOMING)
+            val legacyUpcomingPending = createPendingIntent(context, LEGACY_ACTION_UPCOMING_TRANSITION, REQUEST_CODE_LEGACY_UPCOMING)
             val padaPending = createPendingIntent(context, ACTION_PADA_TRANSITION, REQUEST_CODE_PADA)
             val horaPending = createPendingIntent(context, ACTION_HORA_TRANSITION, REQUEST_CODE_HORA)
 
+            alarmManager.cancel(legacyUpcomingPending)
+
             if (prefs.isNakshatraAlertEnabled) {
                 if (exactTime > now) setAlarm(alarmManager, exactTime, exactPending)
-                if (upcomingTime > now) setAlarm(alarmManager, upcomingTime, upcomingPending)
             } else {
                 alarmManager.cancel(exactPending)
-                alarmManager.cancel(upcomingPending)
             }
 
             val isSeparatePada = abs(info.nextTransitionEpochMillis - info.nextPadaEpochMillis) > 60_000L
@@ -86,7 +85,7 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
 
         private fun cancelAllAlarms(context: Context, alarmManager: AlarmManager) {
             alarmManager.cancel(createPendingIntent(context, ACTION_EXACT_TRANSITION, REQUEST_CODE_EXACT))
-            alarmManager.cancel(createPendingIntent(context, ACTION_UPCOMING_TRANSITION, REQUEST_CODE_UPCOMING))
+            alarmManager.cancel(createPendingIntent(context, LEGACY_ACTION_UPCOMING_TRANSITION, REQUEST_CODE_LEGACY_UPCOMING))
             alarmManager.cancel(createPendingIntent(context, ACTION_PADA_TRANSITION, REQUEST_CODE_PADA))
             alarmManager.cancel(createPendingIntent(context, ACTION_HORA_TRANSITION, REQUEST_CODE_HORA))
         }

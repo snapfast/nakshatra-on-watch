@@ -42,10 +42,6 @@ class NakshatraPreferences(context: Context) {
         get() = prefs.getString(KEY_LAST_HORA_KEY, null)
         set(value) = prefs.edit().putString(KEY_LAST_HORA_KEY, value).apply()
 
-    var lastAlertedUpcomingIndex: Int
-        get() = prefs.getInt(KEY_LAST_ALERTED_UPCOMING_INDEX, -1)
-        set(value) = prefs.edit().putInt(KEY_LAST_ALERTED_UPCOMING_INDEX, value).apply()
-
     var lastCheckTimestamp: Long
         get() = prefs.getLong(KEY_LAST_CHECK_TIMESTAMP, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_CHECK_TIMESTAMP, value).apply()
@@ -82,7 +78,6 @@ class NakshatraPreferences(context: Context) {
         private const val KEY_LAST_NAKSHATRA_INDEX = "key_last_nakshatra_index"
         private const val KEY_LAST_PADA = "key_last_pada"
         private const val KEY_LAST_HORA_KEY = "key_last_hora_key"
-        private const val KEY_LAST_ALERTED_UPCOMING_INDEX = "key_last_alerted_upcoming_index"
         private const val KEY_LAST_CHECK_TIMESTAMP = "key_last_check_timestamp"
         private const val KEY_HORA_HAS_CUSTOM_LOCATION = "key_hora_has_custom_location"
         private const val KEY_HORA_LOC_NAME = "key_hora_loc_name"

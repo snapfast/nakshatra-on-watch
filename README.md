@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.3/NakshatraOnWatch-v1.1.3.apk">
-    <img src="docs/assets/download-android-apk.png" alt="Download Android APK v1.1.3" width="280" />
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.4/NakshatraOnWatch-v1.1.4.apk">
+    <img src="docs/assets/download-android-apk.png" alt="Download Android APK v1.1.4" width="280" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.3/NakshatraOnWatch-v1.1.3.apk"><strong>NakshatraOnWatch-v1.1.3.apk</strong></a>
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.4/NakshatraOnWatch-v1.1.4.apk"><strong>NakshatraOnWatch-v1.1.4.apk</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.3/NakshatraOnWatch-v1.1.3.apk.sha256">SHA-256</a>
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.4/NakshatraOnWatch-v1.1.4.apk.sha256">SHA-256</a>
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/snapfast/nakshatra-on-watch/releases">Releases</a>
   &nbsp;&middot;&nbsp;
@@ -33,7 +33,7 @@
 
 ## Install
 
-1. Download and install [`NakshatraOnWatch-v1.1.3.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.3/NakshatraOnWatch-v1.1.3.apk) (Android 8.0+).
+1. Download and install [`NakshatraOnWatch-v1.1.4.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/download/v1.1.4/NakshatraOnWatch-v1.1.4.apk) (Android 8.0+).
 2. Allow notifications on first launch.
 3. Enable notification mirroring for **Nakshatra On Watch** inside your smartwatch companion app.
 

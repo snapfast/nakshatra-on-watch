@@ -36,7 +36,6 @@ object NakshatraTransitionEvaluator {
                 }
                 prefs.lastKnownNakshatraIndex = currentIndex
                 prefs.lastKnownPada = currentPada
-                prefs.lastAlertedUpcomingIndex = -1
             }
             previousPada !in 1..4 -> {
                 prefs.lastKnownPada = currentPada
@@ -51,20 +50,6 @@ object NakshatraTransitionEvaluator {
                 }
                 prefs.lastKnownPada = currentPada
             }
-        }
-
-        // 1-hour pre-transition alert before Nakshatra changes
-        if (prefs.isNakshatraAlertEnabled &&
-            info.isUpcomingTransition &&
-            prefs.lastAlertedUpcomingIndex != info.nextNakshatra.index
-        ) {
-            NakshatraNotificationHelper.sendUpcomingAlertNotification(
-                context = context,
-                currentNakshatra = info.currentNakshatra,
-                nextNakshatra = info.nextNakshatra,
-                approxTime = info.nextTransitionTimeFormatted
-            )
-            prefs.lastAlertedUpcomingIndex = info.nextNakshatra.index
         }
 
         // Planetary Hora shift evaluation

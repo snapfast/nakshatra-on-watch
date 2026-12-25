@@ -27,13 +27,12 @@ object NakshatraNotificationHelper {
     const val CHANNEL_NAKSHATRA_CHANGE_ID = "nakshatra_channel_nakshatra_change"
     const val CHANNEL_PADA_CHANGE_ID = "nakshatra_channel_pada_change"
     const val CHANNEL_HORA_CHANGE_ID = "nakshatra_channel_hora_change"
-    const val CHANNEL_UPCOMING_ID = "nakshatra_channel_upcoming"
 
     private const val LEGACY_ALERTS_CHANNEL_ID = "nakshatra_channel_alerts"
+    private const val LEGACY_UPCOMING_CHANNEL_ID = "nakshatra_channel_upcoming"
 
     const val NOTIFICATION_ID_FOREGROUND = 1001
     const val NOTIFICATION_ID_TRANSITION = 1002
-    const val NOTIFICATION_ID_UPCOMING = 1003
     const val NOTIFICATION_ID_TEST_NAKSHATRA = 1004
     const val NOTIFICATION_ID_PADA = 1005
     const val NOTIFICATION_ID_TEST_PADA = 1006
@@ -50,8 +49,9 @@ object NakshatraNotificationHelper {
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-            // Clean up legacy shared alerts channel if migrating from an older build
+            // Clean up legacy channels from older builds
             notificationManager.deleteNotificationChannel(LEGACY_ALERTS_CHANNEL_ID)
+            notificationManager.deleteNotificationChannel(LEGACY_UPCOMING_CHANNEL_ID)
 
             val notificationAudio = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
@@ -110,23 +110,10 @@ object NakshatraNotificationHelper {
                 setShowBadge(false)
             }
 
-            // 5. 1-Hour Upcoming Nakshatra Pre-Alerts (System default notification sound)
-            val upcomingChannel = NotificationChannel(
-                CHANNEL_UPCOMING_ID,
-                "Upcoming 1h Warnings",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Alerts ~1 hour before Moon changes Nakshatra"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 250)
-                setShowBadge(false)
-            }
-
             notificationManager.createNotificationChannel(monitoringChannel)
             notificationManager.createNotificationChannel(nakshatraChannel)
             notificationManager.createNotificationChannel(padaChannel)
             notificationManager.createNotificationChannel(horaChannel)
-            notificationManager.createNotificationChannel(upcomingChannel)
         }
     }
 
@@ -289,41 +276,6 @@ object NakshatraNotificationHelper {
 
         val id = if (isTest) NOTIFICATION_ID_TEST_HORA else NOTIFICATION_ID_HORA
         notifySafely(context, id, notification)
-    }
-
-    /**
-     * 1-hour pre-transition warning before Nakshatra boundary crossing.
-     */
-    fun sendUpcomingAlertNotification(
-        context: Context,
-        currentNakshatra: Nakshatra,
-        nextNakshatra: Nakshatra,
-        approxTime: String
-    ) {
-        createNotificationChannels(context)
-        val contentIntent = createContentIntent(context)
-
-        val watchTitle = "⏳ Nakshatra Soon: ${nextNakshatra.nameEn}"
-        val watchBody = "${currentNakshatra.nameEn} → ${nextNakshatra.nameEn} around $approxTime"
-
-        val expandedDetail = "⏳ ${currentNakshatra.nameEn} → ${nextNakshatra.nameEn} (${nextNakshatra.nameSa})\n" +
-            "Estimated transition at ~$approxTime (within ~1 hour).\n" +
-            "Next Ruler: ${nextNakshatra.rulingPlanet} | Muhurta: ${nextNakshatra.muhurtaCategory}"
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_UPCOMING_ID)
-            .setSmallIcon(R.drawable.ic_nakshatra_moon)
-            .setContentTitle(watchTitle)
-            .setContentText(watchBody)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedDetail))
-            .setColor(GOLD_ACCENT_COLOR)
-            .setContentIntent(contentIntent)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setCategory(NotificationCompat.CATEGORY_EVENT)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
-
-        notifySafely(context, NOTIFICATION_ID_UPCOMING, notification)
     }
 
     private fun createContentIntent(context: Context): PendingIntent {
