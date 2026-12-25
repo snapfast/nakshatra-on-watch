@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.nakshatra.watch.astronomy.NakshatraCalculator
+import com.nakshatra.watch.data.HoraLocation
 import com.nakshatra.watch.data.Nakshatra
 import com.nakshatra.watch.data.NakshatraInfo
 import com.nakshatra.watch.service.NakshatraAlarmReceiver
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * ViewModel for Moon Nakshatra & Pada tracking following Android MVVM pattern.
+ * ViewModel for Moon Nakshatra, Pada, Panchang, and Planetary Hora tracking.
  */
 class NakshatraViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -44,6 +45,9 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
     private val _isPadaAlertEnabled = MutableStateFlow(prefs.isPadaAlertEnabled)
     val isPadaAlertEnabled: StateFlow<Boolean> = _isPadaAlertEnabled.asStateFlow()
 
+    private val _isHoraAlertEnabled = MutableStateFlow(prefs.isHoraAlertEnabled)
+    val isHoraAlertEnabled: StateFlow<Boolean> = _isHoraAlertEnabled.asStateFlow()
+
     private val _isForegroundServiceActive = MutableStateFlow(NakshatraMonitorService.isServiceRunning)
     val isForegroundServiceActive: StateFlow<Boolean> = _isForegroundServiceActive.asStateFlow()
 
@@ -63,7 +67,7 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             _isLoading.value = true
             val info = withContext(Dispatchers.Default) {
-                NakshatraCalculator.calculateCurrentInfo()
+                NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
             }
             _nakshatraInfo.value = info
             _nakshatraInfoLiveData.value = info
@@ -81,7 +85,7 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
             while (isActive) {
                 delay(30_000L)
                 val info = withContext(Dispatchers.Default) {
-                    NakshatraCalculator.calculateCurrentInfo()
+                    NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
                 }
                 _nakshatraInfo.value = info
                 _nakshatraInfoLiveData.value = info
@@ -129,6 +133,24 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun setHoraAlertEnabled(enabled: Boolean) {
+        prefs.isHoraAlertEnabled = enabled
+        _isHoraAlertEnabled.value = enabled
+        _nakshatraInfo.value?.let { info ->
+            NakshatraAlarmReceiver.scheduleNextAlarms(getApplication(), info)
+        }
+    }
+
+    fun setHoraLocation(location: HoraLocation) {
+        prefs.setHoraLocation(location)
+        loadData()
+    }
+
+    fun resetHoraLocationToDefault() {
+        prefs.clearCustomHoraLocation()
+        loadData()
+    }
+
     fun toggleForegroundService(enable: Boolean) {
         if (enable) {
             NakshatraMonitorService.start(getApplication())
@@ -139,12 +161,9 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    /**
-     * Triggers a test Nakshatra-change notification with the Temple Bell sound channel.
-     */
     fun sendTestNakshatraNotification() {
         viewModelScope.launch(Dispatchers.Default) {
-            val info = _nakshatraInfo.value ?: NakshatraCalculator.calculateCurrentInfo()
+            val info = _nakshatraInfo.value ?: NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
             val prevNakshatra = Nakshatra.getByIndex((info.currentNakshatra.index + 26) % 27)
             withContext(Dispatchers.Main) {
                 NakshatraNotificationHelper.sendTransitionNotification(
@@ -158,17 +177,27 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    /**
-     * Triggers a test Pada-change notification with the Crystal Chime sound channel.
-     */
     fun sendTestPadaNotification() {
         viewModelScope.launch(Dispatchers.Default) {
-            val info = _nakshatraInfo.value ?: NakshatraCalculator.calculateCurrentInfo()
+            val info = _nakshatraInfo.value ?: NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
             val prevPada = if (info.currentPada > 1) info.currentPada - 1 else 4
             withContext(Dispatchers.Main) {
                 NakshatraNotificationHelper.sendPadaChangeNotification(
                     context = getApplication(),
                     oldPada = prevPada,
+                    info = info,
+                    isTest = true
+                )
+            }
+        }
+    }
+
+    fun sendTestHoraNotification() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val info = _nakshatraInfo.value ?: NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
+            withContext(Dispatchers.Main) {
+                NakshatraNotificationHelper.sendHoraChangeNotification(
+                    context = getApplication(),
                     info = info,
                     isTest = true
                 )

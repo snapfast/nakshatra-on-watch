@@ -3,13 +3,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk">
-    <img src="docs/assets/download-android-apk.png" alt="Download Android APK v1.0.0" width="300" />
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.1.0.apk">
+    <img src="docs/assets/download-android-apk.png" alt="Download Android APK v1.1.0" width="300" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk"><strong>Direct APK Download (v1.0.0 · 1.55 MB)</strong></a>
+  <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.1.0.apk"><strong>Direct APK Download (v1.1.0 · ~1.7 MB)</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/snapfast/nakshatra-on-watch/releases/latest">All Releases &amp; SHA-256</a>
   &nbsp;·&nbsp;
@@ -18,7 +18,7 @@
 
 ---
 
-**Nakshatra On Watch** is an open-source, offline-first Android application that computes real-time **Moon Nakshatra** (lunar mansion), **Pada**, **Vedic Panchang**, and **lunar telemetry**, delivering distinct phone and smartwatch alerts for Nakshatra and Pada transitions.
+**Nakshatra On Watch** is an open-source, offline-first Android application that computes real-time **Moon Nakshatra** (lunar mansion), **Pada**, **Planetary Hora**, **Vedic Panchang**, and **lunar telemetry**, delivering distinct phone and smartwatch alerts.
 
 ---
 
@@ -26,10 +26,10 @@
 
 | Package | Version | Size | Checksum |
 |---|---|---|---|
-| [`NakshatraOnWatch-v1.0.0.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk) | `v1.0.0` | `~1.55 MB` | [`NakshatraOnWatch-v1.0.0.apk.sha256`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.0.0.apk.sha256) |
+| [`NakshatraOnWatch-v1.1.0.apk`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.1.0.apk) | `v1.1.0` | `~1.7 MB` | [`NakshatraOnWatch-v1.1.0.apk.sha256`](https://github.com/snapfast/nakshatra-on-watch/releases/latest/download/NakshatraOnWatch-v1.1.0.apk.sha256) |
 
 1. Tap the **Download Android APK** button above on your Android phone (Android 8.0 / API 26 or newer).
-2. Open the downloaded `NakshatraOnWatch-v1.0.0.apk` and allow **Install unknown apps** for your browser or file manager if prompted.
+2. Open the downloaded `NakshatraOnWatch-v1.1.0.apk` and allow **Install unknown apps** for your browser or file manager if prompted.
 3. Grant **Notification permission** on first launch (Android 13+).
 4. *(Optional for Smartwatch Mirroring)* Open your watch companion app (boAt Wave, Galaxy Wearable, Zepp, NoiseFit, Mi Fitness, etc.) → **App Notifications** → enable **Nakshatra On Watch**, then tap **Test Nakshatra** or **Test Pada** in the app.
 
@@ -41,6 +41,9 @@
   - **Jean Meeus** lunar theory (Chapter 47) and solar coordinates (Chapter 25) with nutation and planetary perturbations.
   - Official **Lahiri (Chitra Paksha) Ayanamsa** conversion to sidereal coordinates.
   - Numerical boundary root-finding for exact entry, exit, and next-Pada timestamps.
+- **Planetary Hora & 24-Hour Schedule**:
+  - Calculates local **Sunrise** and **Sunset** using Meeus / NOAA solar zenith algorithms (defaulting to **New Delhi, IN**, with an offline city picker — zero GPS permissions required).
+  - Tracks all **12 Day Horas** and **12 Night Horas** in Chaldean order with planetary guidance, remaining countdown, Vedic Vara, and optional Hora-change notifications.
 - **Vedic Panchang & Telemetry**:
   - **Tithi** (1–30, Shukla/Krishna Paksha, `%` elapsed), **Nitya Yoga** (1–27 + quality tag), **Karana**, **Vara** (weekday & lord), **Moon Phase & Illumination %**, **Lunar Age**, **Moon Angular Speed** (`°/day` & `°/hr`), **Navamsa (D9)**, and **Sun Nakshatra/Pada**.
   - **5-Day Upcoming Nakshatra Schedule** with exact transition dates, clock times, and spans.

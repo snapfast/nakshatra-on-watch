@@ -6,7 +6,7 @@ import com.nakshatra.watch.data.NakshatraInfo
 
 /**
  * Shared transition evaluation helper used by WorkManager, Foreground Service,
- * and AlarmManager receivers to consistently detect Nakshatra & Pada changes.
+ * and AlarmManager receivers to consistently detect Nakshatra, Pada, and Hora changes.
  */
 object NakshatraTransitionEvaluator {
 
@@ -65,6 +65,18 @@ object NakshatraTransitionEvaluator {
                 approxTime = info.nextTransitionTimeFormatted
             )
             prefs.lastAlertedUpcomingIndex = info.nextNakshatra.index
+        }
+
+        // Planetary Hora shift evaluation
+        val currentHoraKey = "${info.hora.sunriseEpochMillis}_${info.hora.currentHora.indexInDay}"
+        val previousHoraKey = prefs.lastKnownHoraKey
+        if (previousHoraKey == null) {
+            prefs.lastKnownHoraKey = currentHoraKey
+        } else if (previousHoraKey != currentHoraKey) {
+            if (prefs.isHoraAlertEnabled) {
+                NakshatraNotificationHelper.sendHoraChangeNotification(context, info)
+            }
+            prefs.lastKnownHoraKey = currentHoraKey
         }
     }
 }

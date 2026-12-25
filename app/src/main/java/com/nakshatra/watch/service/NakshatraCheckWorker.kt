@@ -26,7 +26,7 @@ class NakshatraCheckWorker(
         }
 
         val now = System.currentTimeMillis()
-        val info = NakshatraCalculator.calculateCurrentInfo(now)
+        val info = NakshatraCalculator.calculateCurrentInfo(now, prefs.getHoraLocation())
 
         NakshatraTransitionEvaluator.evaluateAndNotify(applicationContext, info)
         NakshatraAlarmReceiver.scheduleNextAlarms(applicationContext, info)

@@ -91,6 +91,7 @@ data class NakshatraInfo(
     val navamsaSignSa: String,                      // D9 Navamsa sign (Sanskrit)
     val moonSpeedDegPerDay: Double,                 // Instantaneous angular velocity (°/day)
     val panchang: PanchangSnapshot,                 // Tithi, Yoga, Karana, Vara, Sun, Phase
+    val hora: HoraSnapshot,                         // Sunrise, Sunset & 24 Planetary Horas
     val upcomingTransitions: List<UpcomingTransition>, // Next 5 Nakshatras
     val calculationTimestamp: Long = System.currentTimeMillis()
 ) {

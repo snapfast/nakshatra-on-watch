@@ -49,7 +49,10 @@ class NakshatraMonitorService : Service() {
     }
 
     private fun startMonitoring() {
-        val initialInfo = NakshatraCalculator.calculateCurrentInfo()
+        val prefs = NakshatraPreferences.getInstance(this)
+        val initialInfo = NakshatraCalculator.calculateCurrentInfo(
+            location = prefs.getHoraLocation()
+        )
         val notification = NakshatraNotificationHelper.buildForegroundNotification(this, initialInfo)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -75,7 +78,8 @@ class NakshatraMonitorService : Service() {
     }
 
     private fun refreshStatus() {
-        val info = NakshatraCalculator.calculateCurrentInfo()
+        val prefs = NakshatraPreferences.getInstance(this)
+        val info = NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
         NakshatraTransitionEvaluator.evaluateAndNotify(this, info)
         updateNotificationIfRunning(this, info)
         NakshatraAlarmReceiver.scheduleNextAlarms(this, info)

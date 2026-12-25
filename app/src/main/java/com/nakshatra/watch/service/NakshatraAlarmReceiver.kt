@@ -11,8 +11,8 @@ import com.nakshatra.watch.data.NakshatraInfo
 import kotlin.math.abs
 
 /**
- * BroadcastReceiver triggered by AlarmManager on exact Nakshatra boundary transitions,
- * Pada transitions, and 1-hour warning thresholds.
+ * BroadcastReceiver triggered by AlarmManager on exact Nakshatra, Pada,
+ * Hora, and 1-hour warning boundaries.
  */
 class NakshatraAlarmReceiver : BroadcastReceiver() {
 
@@ -21,7 +21,7 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
         if (!prefs.isServiceEnabled) return
 
         val now = System.currentTimeMillis()
-        val info = NakshatraCalculator.calculateCurrentInfo(now)
+        val info = NakshatraCalculator.calculateCurrentInfo(now, prefs.getHoraLocation())
 
         NakshatraTransitionEvaluator.evaluateAndNotify(context, info)
         NakshatraMonitorService.updateNotificationIfRunning(context, info)
@@ -33,12 +33,13 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
         const val ACTION_EXACT_TRANSITION = "com.nakshatra.watch.ACTION_EXACT_TRANSITION"
         const val ACTION_UPCOMING_TRANSITION = "com.nakshatra.watch.ACTION_UPCOMING_TRANSITION"
         const val ACTION_PADA_TRANSITION = "com.nakshatra.watch.ACTION_PADA_TRANSITION"
+        const val ACTION_HORA_TRANSITION = "com.nakshatra.watch.ACTION_HORA_TRANSITION"
 
         private const val REQUEST_CODE_EXACT = 2001
         private const val REQUEST_CODE_UPCOMING = 2002
         private const val REQUEST_CODE_PADA = 2003
+        private const val REQUEST_CODE_HORA = 2004
 
-        // Small buffer past exact mathematical crossing so Moon is already in the new span when fired
         private const val BOUNDARY_BUFFER_MS = 3_000L
 
         fun scheduleNextAlarms(context: Context, info: NakshatraInfo) {
@@ -54,10 +55,12 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
             val exactTime = info.nextTransitionEpochMillis + BOUNDARY_BUFFER_MS
             val upcomingTime = info.nextTransitionEpochMillis - 3_600_000L
             val padaTime = info.nextPadaEpochMillis + BOUNDARY_BUFFER_MS
+            val horaTime = info.hora.currentHora.endEpochMillis + BOUNDARY_BUFFER_MS
 
             val exactPending = createPendingIntent(context, ACTION_EXACT_TRANSITION, REQUEST_CODE_EXACT)
             val upcomingPending = createPendingIntent(context, ACTION_UPCOMING_TRANSITION, REQUEST_CODE_UPCOMING)
             val padaPending = createPendingIntent(context, ACTION_PADA_TRANSITION, REQUEST_CODE_PADA)
+            val horaPending = createPendingIntent(context, ACTION_HORA_TRANSITION, REQUEST_CODE_HORA)
 
             if (prefs.isNakshatraAlertEnabled) {
                 if (exactTime > now) setAlarm(alarmManager, exactTime, exactPending)
@@ -67,12 +70,17 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
                 alarmManager.cancel(upcomingPending)
             }
 
-            // Skip separate Pada alarm when next Pada boundary coincides with the Nakshatra boundary (Pada 4 -> 1)
             val isSeparatePada = abs(info.nextTransitionEpochMillis - info.nextPadaEpochMillis) > 60_000L
             if (prefs.isPadaAlertEnabled && isSeparatePada && padaTime > now) {
                 setAlarm(alarmManager, padaTime, padaPending)
             } else {
                 alarmManager.cancel(padaPending)
+            }
+
+            if (prefs.isHoraAlertEnabled && horaTime > now) {
+                setAlarm(alarmManager, horaTime, horaPending)
+            } else {
+                alarmManager.cancel(horaPending)
             }
         }
 
@@ -80,6 +88,7 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
             alarmManager.cancel(createPendingIntent(context, ACTION_EXACT_TRANSITION, REQUEST_CODE_EXACT))
             alarmManager.cancel(createPendingIntent(context, ACTION_UPCOMING_TRANSITION, REQUEST_CODE_UPCOMING))
             alarmManager.cancel(createPendingIntent(context, ACTION_PADA_TRANSITION, REQUEST_CODE_PADA))
+            alarmManager.cancel(createPendingIntent(context, ACTION_HORA_TRANSITION, REQUEST_CODE_HORA))
         }
 
         private fun createPendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {

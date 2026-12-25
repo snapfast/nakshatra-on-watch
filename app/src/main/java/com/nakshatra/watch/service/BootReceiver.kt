@@ -23,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
                 NakshatraCheckWorker.enqueuePeriodicWork(context)
 
                 // Reschedule exact transition alarms
-                val info = NakshatraCalculator.calculateCurrentInfo()
+                val info = NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
                 NakshatraAlarmReceiver.scheduleNextAlarms(context, info)
 
                 // Restart foreground service for persistent tracking

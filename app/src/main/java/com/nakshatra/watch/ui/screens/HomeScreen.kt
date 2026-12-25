@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,10 +28,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +44,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -48,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,6 +76,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nakshatra.watch.R
+import com.nakshatra.watch.data.HoraLocation
+import com.nakshatra.watch.data.HoraSlot
+import com.nakshatra.watch.data.HoraSnapshot
 import com.nakshatra.watch.data.Nakshatra
 import com.nakshatra.watch.data.NakshatraInfo
 import com.nakshatra.watch.data.PanchangSnapshot
@@ -105,6 +115,7 @@ fun HomeScreen(
     val isMonitoringEnabled by viewModel.isMonitoringEnabled.collectAsState()
     val isNakshatraAlertEnabled by viewModel.isNakshatraAlertEnabled.collectAsState()
     val isPadaAlertEnabled by viewModel.isPadaAlertEnabled.collectAsState()
+    val isHoraAlertEnabled by viewModel.isHoraAlertEnabled.collectAsState()
     val isForegroundActive by viewModel.isForegroundServiceActive.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
@@ -112,6 +123,7 @@ fun HomeScreen(
     val coroutineScope = rememberCoroutineScope()
     var showAllNakshatras by remember { mutableStateOf(false) }
     var expandedNakshatraId by remember { mutableStateOf<Int?>(null) }
+    var showHoraLocationDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = {
@@ -219,7 +231,15 @@ fun HomeScreen(
                     HeroNakshatraCard(info = info)
                 }
 
-                // 2. Vedic Panchang & Solar-Lunar Phase
+                // 2. Planetary Hora & 24h Schedule
+                item {
+                    HoraCard(
+                        hora = info.hora,
+                        onSelectLocationClick = { showHoraLocationDialog = true }
+                    )
+                }
+
+                // 3. Vedic Panchang & Solar-Lunar Phase
                 item {
                     PanchangCard(panchang = info.panchang)
                 }
@@ -249,10 +269,12 @@ fun HomeScreen(
                         isMonitoringEnabled = isMonitoringEnabled,
                         isNakshatraAlertEnabled = isNakshatraAlertEnabled,
                         isPadaAlertEnabled = isPadaAlertEnabled,
+                        isHoraAlertEnabled = isHoraAlertEnabled,
                         isForegroundActive = isForegroundActive,
                         onToggleMonitoring = { viewModel.setMonitoringEnabled(it) },
                         onToggleNakshatraAlert = { viewModel.setNakshatraAlertEnabled(it) },
                         onTogglePadaAlert = { viewModel.setPadaAlertEnabled(it) },
+                        onToggleHoraAlert = { viewModel.setHoraAlertEnabled(it) },
                         onToggleForeground = { viewModel.toggleForegroundService(it) },
                         onTestNakshatraNotification = {
                             viewModel.sendTestNakshatraNotification()
@@ -264,6 +286,12 @@ fun HomeScreen(
                             viewModel.sendTestPadaNotification()
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar("Sent Pada test alert (Crystal Chime)")
+                            }
+                        },
+                        onTestHoraNotification = {
+                            viewModel.sendTestHoraNotification()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Sent Hora test notification")
                             }
                         }
                     )
@@ -328,6 +356,28 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    val activeInfo = nakshatraInfo
+    if (showHoraLocationDialog && activeInfo != null) {
+        HoraLocationDialog(
+            currentLocation = activeInfo.hora.location,
+            onDismiss = { showHoraLocationDialog = false },
+            onSelectCity = { loc ->
+                viewModel.setHoraLocation(loc)
+                showHoraLocationDialog = false
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Hora location updated to ${loc.name}")
+                }
+            },
+            onUseTimezoneDefault = {
+                viewModel.resetHoraLocationToDefault()
+                showHoraLocationDialog = false
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Reset to default city (New Delhi, IN)")
+                }
+            }
+        )
     }
 }
 
@@ -1132,18 +1182,475 @@ fun AttributeRow(label: String, value: String) {
 }
 
 @Composable
+fun HoraCard(
+    hora: HoraSnapshot,
+    onSelectLocationClick: () -> Unit
+) {
+    var showFullSchedule by remember { mutableStateOf(false) }
+    val current = hora.currentHora
+    val next = hora.nextHora
+    val periodLabel = if (current.isDayHora) "Day Hora ${current.periodNumber}/12" else "Night Hora ${current.periodNumber}/12"
+    val animatedProgress by animateFloatAsState(
+        targetValue = (hora.progressPercent / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(500),
+        label = "horaProgress"
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = PureWhite,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, HairlineBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Header row: Title + Location chip + Period pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "PLANETARY HORA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable(onClick = onSelectLocationClick),
+                        color = SurfaceSubtle,
+                        shape = RoundedCornerShape(100.dp),
+                        border = BorderStroke(1.dp, HairlineBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocationOn,
+                                contentDescription = "Change Location",
+                                tint = YellowText,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = hora.location.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    color = YellowSoft,
+                    shape = RoundedCornerShape(100.dp),
+                    border = BorderStroke(1.dp, YellowBorder)
+                ) {
+                    Text(
+                        text = periodLabel,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = YellowText,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Active Hora Ruler + Countdown
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "${current.planet.englishName} (${current.planet.sanskritName})",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = InkPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Surface(
+                            color = if (current.planet.quality == "Cautious") AlertAmberBg else YellowSoft,
+                            shape = RoundedCornerShape(100.dp)
+                        ) {
+                            Text(
+                                text = current.planet.quality,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (current.planet.quality == "Cautious") AlertAmber else YellowText,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = current.planet.guidance,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkSecondary
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "in ${hora.remainingFormatted}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = YellowText,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "until ${current.endTimeFormatted}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Hora Progress bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${current.startTimeFormatted} – ${current.endTimeFormatted} · ${current.durationMinutes}m span",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary
+                )
+                Text(
+                    text = String.format(Locale.US, "%.0f%%", hora.progressPercent),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color = YellowPrimary,
+                trackColor = YellowTrack,
+                strokeCap = StrokeCap.Round
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Next Hora & Solar Sunrise/Sunset strip
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SurfaceSubtle)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MiniStatCell(
+                    label = "NEXT HORA",
+                    value = "${next.planet.englishName} (${next.planet.sanskritName})",
+                    valueColor = YellowText,
+                    modifier = Modifier.weight(1.1f)
+                )
+                MiniStatCell(
+                    label = "SUNRISE",
+                    value = hora.sunriseFormatted,
+                    modifier = Modifier.weight(0.75f)
+                )
+                MiniStatCell(
+                    label = "SUNSET",
+                    value = hora.sunsetFormatted,
+                    modifier = Modifier.weight(0.75f),
+                    alignEnd = true
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Toggleable Full 24-Hour Hora Schedule
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { showFullSchedule = !showFullSchedule }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.WbSunny,
+                        contentDescription = null,
+                        tint = YellowText,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "24-Hora Schedule · ${hora.vedicVaraName.substringBefore(" (")}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = InkPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = if (showFullSchedule) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = InkSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            AnimatedVisibility(visible = showFullSchedule) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Text(
+                        text = "DAY HORAS · ${hora.sunriseFormatted} – ${hora.sunsetFormatted}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    hora.daySchedule.filter { it.isDayHora }.forEach { slot ->
+                        HoraSlotRow(slot = slot, isCurrent = slot.indexInDay == current.indexInDay)
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "NIGHT HORAS · ${hora.sunsetFormatted} – ${hora.nextSunriseFormatted}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    hora.daySchedule.filter { !it.isDayHora }.forEach { slot ->
+                        HoraSlotRow(slot = slot, isCurrent = slot.indexInDay == current.indexInDay)
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoraSlotRow(
+    slot: HoraSlot,
+    isCurrent: Boolean
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = if (isCurrent) YellowSoft else PureWhite,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(
+            width = if (isCurrent) 1.2.dp else 1.dp,
+            color = if (isCurrent) YellowPrimary else HairlineDivider
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = "${if (slot.isDayHora) "D" else "N"}${slot.periodNumber}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isCurrent) YellowText else InkMuted,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(26.dp)
+                )
+                Text(
+                    text = "${slot.planet.englishName} (${slot.planet.sanskritName})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkPrimary,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
+                )
+                if (isCurrent) {
+                    Surface(
+                        color = YellowBright,
+                        shape = RoundedCornerShape(100.dp)
+                    ) {
+                        Text(
+                            text = "NOW",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = "${slot.startTimeFormatted} – ${slot.endTimeFormatted}",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isCurrent) YellowText else InkSecondary,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@Composable
+fun HoraLocationDialog(
+    currentLocation: HoraLocation,
+    onDismiss: () -> Unit,
+    onSelectCity: (HoraLocation) -> Unit,
+    onUseTimezoneDefault: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val filteredCities = remember(query) {
+        if (query.isBlank()) HoraLocation.PRESET_CITIES
+        else HoraLocation.PRESET_CITIES.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhite,
+        title = {
+            Column {
+                Text(
+                    text = "Hora City",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = InkPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Select city for Sunrise, Sunset & 24 Hora spans",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onUseTimezoneDefault,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, YellowBorder)
+                ) {
+                    Text("Reset to Default (New Delhi, IN)", color = InkPrimary, maxLines = 1)
+                }
+
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search city...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 260.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(filteredCities, key = { it.name }) { city ->
+                        val isSelected = city.name == currentLocation.name
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onSelectCity(city) },
+                            color = if (isSelected) YellowSoft else SurfaceSubtle,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isSelected) YellowPrimary else HairlineDivider
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = city.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkPrimary,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Text(
+                                    text = String.format(Locale.US, "%.2f°, %.2f°", city.latitude, city.longitude),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = InkPrimary, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    )
+}
+
+@Composable
 fun WatchControlCard(
     info: NakshatraInfo,
     isMonitoringEnabled: Boolean,
     isNakshatraAlertEnabled: Boolean,
     isPadaAlertEnabled: Boolean,
+    isHoraAlertEnabled: Boolean,
     isForegroundActive: Boolean,
     onToggleMonitoring: (Boolean) -> Unit,
     onToggleNakshatraAlert: (Boolean) -> Unit,
     onTogglePadaAlert: (Boolean) -> Unit,
+    onToggleHoraAlert: (Boolean) -> Unit,
     onToggleForeground: (Boolean) -> Unit,
     onTestNakshatraNotification: () -> Unit,
-    onTestPadaNotification: () -> Unit
+    onTestPadaNotification: () -> Unit,
+    onTestHoraNotification: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1190,8 +1697,17 @@ fun WatchControlCard(
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
 
             AlertToggleRow(
+                title = "Planetary Hora Alert",
+                subtitle = "Notify when Hora planet shifts (~every hour)",
+                checked = isHoraAlertEnabled,
+                onCheckedChange = onToggleHoraAlert
+            )
+
+            HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+
+            AlertToggleRow(
                 title = "Background Exact Alarms",
-                subtitle = "30m checks + exact Nakshatra & Pada alarms",
+                subtitle = "30m checks + exact transition alarms",
                 checked = isMonitoringEnabled,
                 onCheckedChange = onToggleMonitoring
             )
@@ -1200,7 +1716,7 @@ fun WatchControlCard(
 
             AlertToggleRow(
                 title = "Live Status Notification",
-                subtitle = "Pin current Nakshatra for Bluetooth watch mirroring",
+                subtitle = "Pin current Nakshatra & Hora for watch mirroring",
                 checked = isForegroundActive,
                 onCheckedChange = onToggleForeground
             )
@@ -1239,7 +1755,6 @@ fun WatchControlCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Two distinct sound test buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1297,6 +1812,31 @@ fun WatchControlCard(
                         maxLines = 1
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onTestHoraNotification,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, HairlineBorder)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NotificationsActive,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = YellowText
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Test Hora Notification",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = InkPrimary,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

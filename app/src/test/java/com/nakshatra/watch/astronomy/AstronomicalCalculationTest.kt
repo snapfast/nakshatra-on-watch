@@ -1,10 +1,14 @@
 package com.nakshatra.watch.astronomy
 
+import com.nakshatra.watch.data.HoraLocation
+import com.nakshatra.watch.data.HoraPlanet
 import com.nakshatra.watch.data.Nakshatra
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
 
 class AstronomicalCalculationTest {
 
@@ -92,6 +96,49 @@ class AstronomicalCalculationTest {
             assertEquals((info.currentNakshatra.index + idx + 1) % 27, transition.nakshatra.index)
             assertTrue("Transition end must be after start", transition.endEpochMillis > transition.startEpochMillis)
         }
+
+        // Verify Hora snapshot
+        assertEquals(24, info.hora.daySchedule.size)
+        assertTrue("Current Hora index must be 1..24", info.hora.currentHora.indexInDay in 1..24)
+        assertTrue("Hora progress must be in 0..100", info.hora.progressPercent in 0f..100f)
+        assertTrue("Sunset must be after Sunrise", info.hora.sunsetEpochMillis > info.hora.sunriseEpochMillis)
+        assertTrue("Next Sunrise must be after Sunset", info.hora.nextSunriseEpochMillis > info.hora.sunsetEpochMillis)
+    }
+
+    @Test
+    fun testSunriseSunsetNewDelhiAnd24HoraSchedule() {
+        val ist = TimeZone.getTimeZone("Asia/Kolkata")
+        val cal = Calendar.getInstance(ist).apply {
+            set(2026, Calendar.DECEMBER, 25, 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val pair = HoraCalculator.calculateSunriseSunset(
+            dateAnchorMillis = cal.timeInMillis,
+            latitude = HoraLocation.DEFAULT_CITY.latitude,
+            longitude = HoraLocation.DEFAULT_CITY.longitude,
+            timeZone = ist
+        )
+        assertNotNull("Sunrise/Sunset must resolve for New Delhi", pair)
+        val (sunrise, sunset) = pair!!
+
+        val riseCal = Calendar.getInstance(ist).apply { timeInMillis = sunrise }
+        val setCal = Calendar.getInstance(ist).apply { timeInMillis = sunset }
+        val riseMinutes = riseCal.get(Calendar.HOUR_OF_DAY) * 60 + riseCal.get(Calendar.MINUTE)
+        val setMinutes = setCal.get(Calendar.HOUR_OF_DAY) * 60 + setCal.get(Calendar.MINUTE)
+
+        // New Delhi late-Dec sunrise ~7:11 AM (431m), sunset ~5:31 PM (1051m)
+        assertTrue("Sunrise should be between 6:50 AM and 7:30 AM IST, got $riseMinutes m", riseMinutes in 410..450)
+        assertTrue("Sunset should be between 5:15 PM and 5:55 PM IST, got $setMinutes m", setMinutes in 1035..1075)
+
+        // Dec 25, 2026 12:00 PM IST is Friday (Shukravara -> Venus)
+        val snapshot = HoraCalculator.calculateHoraSnapshot(cal.timeInMillis, HoraLocation.DEFAULT_CITY, ist)
+        assertEquals("New Delhi, IN", HoraCalculator.defaultLocationForTimeZone(ist).name)
+        assertEquals(HoraPlanet.VENUS, snapshot.vedicVaraLord)
+        assertEquals(HoraPlanet.VENUS, snapshot.daySchedule.first().planet)
+        assertEquals(24, snapshot.daySchedule.size)
+        // 24th Hora of Friday = Mercury -> next day Hora 1 = Saturn (Saturday!)
+        val dayOffset = HoraPlanet.CHALDEAN_ORDER.indexOf(snapshot.vedicVaraLord)
+        assertEquals(HoraPlanet.SATURN, HoraPlanet.CHALDEAN_ORDER[(dayOffset + 24) % 7])
     }
 
     @Test

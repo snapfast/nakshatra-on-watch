@@ -19,13 +19,16 @@ class NakshatraApp : Application() {
         NakshatraNotificationHelper.createNotificationChannels(this)
 
         val prefs = NakshatraPreferences.getInstance(this)
-        val initialInfo = NakshatraCalculator.calculateCurrentInfo()
+        val initialInfo = NakshatraCalculator.calculateCurrentInfo(location = prefs.getHoraLocation())
 
         if (prefs.lastKnownNakshatraIndex < 0) {
             prefs.lastKnownNakshatraIndex = initialInfo.currentNakshatra.index
         }
         if (prefs.lastKnownPada !in 1..4) {
             prefs.lastKnownPada = initialInfo.currentPada
+        }
+        if (prefs.lastKnownHoraKey == null) {
+            prefs.lastKnownHoraKey = "${initialInfo.hora.sunriseEpochMillis}_${initialInfo.hora.currentHora.indexInDay}"
         }
 
         if (prefs.isServiceEnabled) {

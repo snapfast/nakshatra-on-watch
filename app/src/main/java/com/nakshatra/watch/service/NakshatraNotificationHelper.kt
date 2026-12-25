@@ -26,6 +26,7 @@ object NakshatraNotificationHelper {
     const val CHANNEL_MONITORING_ID = "nakshatra_channel_monitoring"
     const val CHANNEL_NAKSHATRA_CHANGE_ID = "nakshatra_channel_nakshatra_change"
     const val CHANNEL_PADA_CHANGE_ID = "nakshatra_channel_pada_change"
+    const val CHANNEL_HORA_CHANGE_ID = "nakshatra_channel_hora_change"
     const val CHANNEL_UPCOMING_ID = "nakshatra_channel_upcoming"
 
     private const val LEGACY_ALERTS_CHANNEL_ID = "nakshatra_channel_alerts"
@@ -36,6 +37,8 @@ object NakshatraNotificationHelper {
     const val NOTIFICATION_ID_TEST_NAKSHATRA = 1004
     const val NOTIFICATION_ID_PADA = 1005
     const val NOTIFICATION_ID_TEST_PADA = 1006
+    const val NOTIFICATION_ID_HORA = 1007
+    const val NOTIFICATION_ID_TEST_HORA = 1008
 
     private const val GOLD_ACCENT_COLOR = 0xFFEAB308.toInt()
 
@@ -95,7 +98,19 @@ object NakshatraNotificationHelper {
                 setShowBadge(true)
             }
 
-            // 4. 1-Hour Upcoming Nakshatra Pre-Alerts (System default notification sound)
+            // 4. Planetary Hora Changes (Gentle default alert)
+            val horaChannel = NotificationChannel(
+                CHANNEL_HORA_CHANGE_ID,
+                "Planetary Hora Changes",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Alerts when the Vedic planetary Hora ruler shifts"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 140)
+                setShowBadge(false)
+            }
+
+            // 5. 1-Hour Upcoming Nakshatra Pre-Alerts (System default notification sound)
             val upcomingChannel = NotificationChannel(
                 CHANNEL_UPCOMING_ID,
                 "Upcoming 1h Warnings",
@@ -110,6 +125,7 @@ object NakshatraNotificationHelper {
             notificationManager.createNotificationChannel(monitoringChannel)
             notificationManager.createNotificationChannel(nakshatraChannel)
             notificationManager.createNotificationChannel(padaChannel)
+            notificationManager.createNotificationChannel(horaChannel)
             notificationManager.createNotificationChannel(upcomingChannel)
         }
     }
@@ -122,7 +138,7 @@ object NakshatraNotificationHelper {
         val expandedText = buildString {
             append("${info.currentNakshatra.nameEn} (${info.currentNakshatra.nameSa}) · Pada ${info.currentPada} (${info.currentPadaSyllable})\n")
             append("${info.rashiNameSa} (${info.degreeInRashiDms}) · ${info.panchang.tithiName}\n")
-            append("Next: ${info.nextNakshatra.nameEn} at ${info.nextTransitionTimeFormatted} (~${info.timeUntilTransitionFormatted})")
+            append("Hora: ${info.hora.currentHora.planet.englishName} (until ${info.hora.currentHora.endTimeFormatted}) · Next Nak: ${info.nextNakshatra.nameEn} ~${info.timeUntilTransitionFormatted}")
         }
 
         return NotificationCompat.Builder(context, CHANNEL_MONITORING_ID)
@@ -228,6 +244,50 @@ object NakshatraNotificationHelper {
             .build()
 
         val id = if (isTest) NOTIFICATION_ID_TEST_PADA else NOTIFICATION_ID_PADA
+        notifySafely(context, id, notification)
+    }
+
+    /**
+     * Notification when the Vedic Planetary Hora ruler shifts.
+     */
+    fun sendHoraChangeNotification(
+        context: Context,
+        info: NakshatraInfo,
+        isTest: Boolean = false
+    ) {
+        createNotificationChannels(context)
+        val contentIntent = createContentIntent(context)
+        val hora = info.hora.currentHora
+        val next = info.hora.nextHora
+        val periodLabel = if (hora.isDayHora) "Day" else "Night"
+
+        val title = if (isTest) {
+            "🪐 Test Hora: ${hora.planet.englishName} (${hora.planet.sanskritName})"
+        } else {
+            "🪐 Hora: ${hora.planet.englishName} (${hora.planet.sanskritName})"
+        }
+        val body = "$periodLabel Hora ${hora.periodNumber}/12 · ${hora.planet.quality} | Next: ${next.planet.englishName} at ${hora.endTimeFormatted}"
+
+        val expandedDetail = buildString {
+            append("🪐 ${hora.planet.englishName} (${hora.planet.sanskritName}) Hora · ${hora.startTimeFormatted} – ${hora.endTimeFormatted}\n")
+            append("Quality: ${hora.planet.quality} · ${hora.planet.guidance}\n")
+            append("Next Hora: ${next.planet.englishName} | Vedic Vara: ${info.hora.vedicVaraName}")
+        }
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_HORA_CHANGE_ID)
+            .setSmallIcon(R.drawable.ic_nakshatra_moon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedDetail))
+            .setColor(GOLD_ACCENT_COLOR)
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+
+        val id = if (isTest) NOTIFICATION_ID_TEST_HORA else NOTIFICATION_ID_HORA
         notifySafely(context, id, notification)
     }
 

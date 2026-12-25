@@ -1,5 +1,6 @@
 package com.nakshatra.watch.astronomy
 
+import com.nakshatra.watch.data.HoraLocation
 import com.nakshatra.watch.data.Nakshatra
 import com.nakshatra.watch.data.NakshatraInfo
 import com.nakshatra.watch.data.PanchangSnapshot
@@ -72,7 +73,10 @@ object NakshatraCalculator {
     /**
      * Complete calculation of Nakshatra, Pada, kinematics, Panchang, and upcoming schedule.
      */
-    fun calculateCurrentInfo(epochMillis: Long = System.currentTimeMillis()): NakshatraInfo {
+    fun calculateCurrentInfo(
+        epochMillis: Long = System.currentTimeMillis(),
+        location: HoraLocation = HoraCalculator.defaultLocationForTimeZone()
+    ): NakshatraInfo {
         val tropicalLon = MoonCalculator.calculateTropicalLongitude(epochMillis)
         val ayanamsa = Ayanamsa.calculateLahiri(epochMillis)
         val siderealLon = MoonCalculator.normalizeDegrees(tropicalLon - ayanamsa)
@@ -139,6 +143,7 @@ object NakshatraCalculator {
 
         // Panchang snapshot (Tithi, Yoga, Karana, Vara, Sun, Phase)
         val panchang = calculatePanchang(epochMillis, tropicalLon, siderealLon, ayanamsa)
+        val hora = HoraCalculator.calculateHoraSnapshot(epochMillis, location)
 
         return NakshatraInfo(
             currentNakshatra = currentNakshatra,
@@ -165,6 +170,7 @@ object NakshatraCalculator {
             navamsaSignSa = navamsaSignSa,
             moonSpeedDegPerDay = moonSpeedDegPerDay,
             panchang = panchang,
+            hora = hora,
             upcomingTransitions = upcomingTransitions,
             calculationTimestamp = epochMillis
         )
