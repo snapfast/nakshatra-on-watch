@@ -222,15 +222,15 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = 32.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp)
             ) {
                 // 1. Hero Nakshatra, Pada & Progress
                 item {
                     HeroNakshatraCard(info = info)
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 2. Planetary Hora & 24h Schedule
                 item {
@@ -240,28 +240,28 @@ fun HomeScreen(
                     )
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 3. Vedic Panchang & Solar-Lunar Phase
                 item {
                     PanchangCard(panchang = info.panchang)
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 4. Astronomical Coordinates & Lunar Kinematics
                 item {
                     AstronomicalTelemetryCard(info = info)
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 5. Complete Nakshatra Astrological Profile
                 item {
                     NakshatraProfileCard(nakshatra = info.currentNakshatra, info = info)
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 6. Upcoming 5 Transitions Schedule
                 item {
@@ -271,7 +271,7 @@ fun HomeScreen(
                     )
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 7. Phone & Watch Notification Controls + Distinct Sound Tests
                 item {
@@ -308,7 +308,7 @@ fun HomeScreen(
                     )
                 }
 
-                item { HorizontalDivider(color = HairlineDivider) }
+                item { SectionDivider() }
 
                 // 8. Interactive 27 Nakshatras Reference Accordion
                 item {
@@ -394,6 +394,14 @@ fun HomeScreen(
 }
 
 @Composable
+private fun SectionDivider() {
+    HorizontalDivider(
+        color = HairlineBorder,
+        modifier = Modifier.padding(vertical = 6.dp)
+    )
+}
+
+@Composable
 fun HeroNakshatraCard(info: NakshatraInfo) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -402,7 +410,7 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 2.dp, vertical = 10.dp)
+                .padding(horizontal = 2.dp, vertical = 12.dp)
         ) {
             // Top badges: Rashi + Lord + #Index
             Row(
@@ -698,7 +706,7 @@ fun PanchangCard(panchang: PanchangSnapshot) {
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -860,7 +868,7 @@ fun AstronomicalTelemetryCard(info: NakshatraInfo) {
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -992,7 +1000,7 @@ fun NakshatraProfileCard(nakshatra: Nakshatra, info: NakshatraInfo) {
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1062,7 +1070,7 @@ fun UpcomingScheduleCard(
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1202,7 +1210,7 @@ fun HoraCard(
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             // Minimal header: HORA + compact City pill | Day/Night n/12
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1591,7 +1599,7 @@ fun WatchControlCard(
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
     ) {
-        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Watch,
