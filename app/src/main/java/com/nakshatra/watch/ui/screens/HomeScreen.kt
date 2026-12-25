@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Watch
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1189,7 +1188,7 @@ fun HoraCard(
     var showFullSchedule by remember { mutableStateOf(false) }
     val current = hora.currentHora
     val next = hora.nextHora
-    val periodLabel = if (current.isDayHora) "Day Hora ${current.periodNumber}/12" else "Night Hora ${current.periodNumber}/12"
+    val periodLabel = if (current.isDayHora) "Day ${current.periodNumber}/12" else "Night ${current.periodNumber}/12"
     val animatedProgress by animateFloatAsState(
         targetValue = (hora.progressPercent / 100f).coerceIn(0f, 1f),
         animationSpec = tween(500),
@@ -1202,8 +1201,8 @@ fun HoraCard(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, HairlineBorder)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header row: Title + Location chip + Period pill
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            // Minimal header: HORA + compact City pill | Day/Night n/12
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1215,7 +1214,7 @@ fun HoraCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "PLANETARY HORA",
+                        text = "HORA",
                         style = MaterialTheme.typography.labelSmall,
                         color = InkMuted,
                         fontWeight = FontWeight.SemiBold,
@@ -1238,10 +1237,10 @@ fun HoraCard(
                                 imageVector = Icons.Outlined.LocationOn,
                                 contentDescription = "Change Location",
                                 tint = YellowText,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(11.dp)
                             )
                             Text(
-                                text = hora.location.name,
+                                text = hora.location.name.substringBefore(","),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = InkSecondary,
                                 maxLines = 1,
@@ -1260,7 +1259,7 @@ fun HoraCard(
                 ) {
                     Text(
                         text = periodLabel,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = YellowText,
                         fontWeight = FontWeight.SemiBold,
@@ -1270,43 +1269,29 @@ fun HoraCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Active Hora Ruler + Countdown
+            // Active Hora planet + Next hint | Countdown
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "${current.planet.englishName} (${current.planet.sanskritName})",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = InkPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Surface(
-                            color = if (current.planet.quality == "Cautious") AlertAmberBg else YellowSoft,
-                            shape = RoundedCornerShape(100.dp)
-                        ) {
-                            Text(
-                                text = current.planet.quality,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (current.planet.quality == "Cautious") AlertAmber else YellowText,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = current.planet.guidance,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = InkSecondary
+                        text = "${current.planet.englishName} (${current.planet.sanskritName})",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Next ${next.planet.englishName} · ${current.durationMinutes}m hora",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1322,113 +1307,62 @@ fun HoraCard(
                     Text(
                         text = "until ${current.endTimeFormatted}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkSecondary,
+                        color = InkMuted,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Hora Progress bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${current.startTimeFormatted} – ${current.endTimeFormatted} · ${current.durationMinutes}m span",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = InkSecondary
-                )
-                Text(
-                    text = String.format(Locale.US, "%.0f%%", hora.progressPercent),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = InkPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(modifier = Modifier.height(5.dp))
             LinearProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
                 color = YellowPrimary,
                 trackColor = YellowTrack,
                 strokeCap = StrokeCap.Round
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            // Next Hora & Solar Sunrise/Sunset strip
+            // Compact footer: Sunrise / Sunset + expandable 24h schedule toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceSubtle)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniStatCell(
-                    label = "NEXT HORA",
-                    value = "${next.planet.englishName} (${next.planet.sanskritName})",
-                    valueColor = YellowText,
-                    modifier = Modifier.weight(1.1f)
-                )
-                MiniStatCell(
-                    label = "SUNRISE",
-                    value = hora.sunriseFormatted,
-                    modifier = Modifier.weight(0.75f)
-                )
-                MiniStatCell(
-                    label = "SUNSET",
-                    value = hora.sunsetFormatted,
-                    modifier = Modifier.weight(0.75f),
-                    alignEnd = true
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Toggleable Full 24-Hour Hora Schedule
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { showFullSchedule = !showFullSchedule }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    text = "Rise ${hora.sunriseFormatted} · Set ${hora.sunsetFormatted}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Row(
-                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.WbSunny,
-                        contentDescription = null,
-                        tint = YellowText,
-                        modifier = Modifier.size(15.dp)
-                    )
                     Text(
-                        text = "24-Hora Schedule · ${hora.vedicVaraName.substringBefore(" (")}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = InkPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "24h",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = YellowText,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Icon(
+                        imageVector = if (showFullSchedule) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = if (showFullSchedule) "Hide schedule" else "Show 24-hour schedule",
+                        tint = YellowText,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Icon(
-                    imageVector = if (showFullSchedule) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = null,
-                    tint = InkSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
             }
 
             AnimatedVisibility(visible = showFullSchedule) {
