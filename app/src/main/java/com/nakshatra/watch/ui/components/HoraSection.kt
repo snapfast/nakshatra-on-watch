@@ -225,7 +225,7 @@ fun HoraCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Rise $sunriseStr · Set $sunsetStr",
+                    text = "Sunrise $sunriseStr · Sunset $sunsetStr",
                     style = MaterialTheme.typography.labelSmall,
                     color = InkSecondary,
                     maxLines = 1,
