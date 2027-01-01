@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.nakshatra.watch.data.NakshatraInfo
 import com.nakshatra.watch.ui.format.TimeFormatters
 import com.nakshatra.watch.ui.theme.HairlineBorder
-import com.nakshatra.watch.ui.theme.HairlineDivider
 import com.nakshatra.watch.ui.theme.InkMuted
 import com.nakshatra.watch.ui.theme.InkPrimary
 import com.nakshatra.watch.ui.theme.InkSecondary
@@ -48,9 +47,18 @@ import com.nakshatra.watch.ui.theme.YellowText
 import com.nakshatra.watch.ui.theme.YellowTrack
 import java.util.Locale
 
+/**
+ * Dedicated Nakshatra section with identity, Rashi/Lord badges, its own 13°20' elapsed bar,
+ * and entry / exit / total duration strip.
+ */
 @Composable
-fun HeroNakshatraCard(info: NakshatraInfo) {
+fun NakshatraSection(info: NakshatraInfo) {
     val context = LocalContext.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = (info.progressPercent / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(500),
+        label = "nakshatraProgress"
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -61,50 +69,19 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp, vertical = 12.dp)
         ) {
-            // Top badges: Rashi + Lord + #Index
+            // Section header: NAKSHATRA | #Index/27
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = YellowSoft,
-                        shape = RoundedCornerShape(100.dp)
-                    ) {
-                        Text(
-                            text = "${info.rashiNameSa} · ${info.degreeInRashiDms}",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = YellowText,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Surface(
-                        color = SurfaceSubtle,
-                        shape = RoundedCornerShape(100.dp),
-                        border = BorderStroke(1.dp, HairlineBorder)
-                    ) {
-                        Text(
-                            text = "Lord: ${info.rashiLord}",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = InkSecondary,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
+                Text(
+                    text = "NAKSHATRA",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
                 Text(
                     text = "#${info.currentNakshatra.id}/27",
                     style = MaterialTheme.typography.labelSmall,
@@ -113,9 +90,9 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Primary Nakshatra Title + Pada Badge
+            // Primary Nakshatra title + stacked Rashi & Lord pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -127,37 +104,51 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
                         style = MaterialTheme.typography.displayMedium,
                         color = InkPrimary,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.5).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${info.currentNakshatra.nameSa} · ${info.currentNakshatra.rulingPlanet}",
                         style = MaterialTheme.typography.titleMedium,
                         color = InkSecondary,
-                        fontWeight = FontWeight.Normal
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Surface(
-                    color = YellowSoft,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, YellowBorder)
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    Surface(
+                        color = YellowSoft,
+                        shape = RoundedCornerShape(100.dp)
                     ) {
                         Text(
-                            text = "PADA ${info.currentPada}",
+                            text = "${info.rashiNameSa} · ${info.degreeInRashiDms.substringBeforeLast("'")}'",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = YellowText,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
                         )
+                    }
+                    Surface(
+                        color = SurfaceSubtle,
+                        shape = RoundedCornerShape(100.dp),
+                        border = BorderStroke(1.dp, HairlineBorder)
+                    ) {
                         Text(
-                            text = info.currentPadaSyllable,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = InkPrimary,
-                            fontWeight = FontWeight.Bold
+                            text = "Lord: ${info.rashiLord}",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -165,7 +156,202 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4-Segment Pada visual + Syllable labels
+            // Dedicated Nakshatra elapsed bar (13° 20' span)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = String.format(Locale.US, "Elapsed %.1f%% (%s)", info.progressPercent, info.degreesIntoNakshatraDms),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkPrimary,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "Left ${info.degreesRemainingDms}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = YellowPrimary,
+                trackColor = YellowTrack,
+                strokeCap = StrokeCap.Round
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Entry / Exit / Total Duration summary
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SurfaceSubtle)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MiniStatCell(
+                    label = "ENTERED",
+                    value = TimeFormatters.formatDayAndClock(context, info.enteredAtEpochMillis),
+                    modifier = Modifier.weight(1f)
+                )
+                MiniStatCell(
+                    label = "ENDS IN ${info.timeUntilTransitionFormatted}",
+                    value = TimeFormatters.formatDayAndClock(context, info.nextTransitionEpochMillis),
+                    valueColor = YellowText,
+                    modifier = Modifier.weight(1.25f)
+                )
+                MiniStatCell(
+                    label = "DURATION",
+                    value = info.totalDurationFormatted,
+                    modifier = Modifier.weight(0.75f),
+                    alignEnd = true
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Dedicated Pada section with active syllable, Navamsa (D9) chip, 4-quarter stepper,
+ * its own 3°20' elapsed bar, and countdown to next Pada transition.
+ */
+@Composable
+fun PadaSection(info: NakshatraInfo) {
+    val context = LocalContext.current
+    val animatedPadaProgress by animateFloatAsState(
+        targetValue = (info.padaProgressPercent / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(500),
+        label = "padaProgress"
+    )
+    val padaRemainingPercent = (100f - info.padaProgressPercent).coerceIn(0f, 100f)
+    val nextPadaTime = TimeFormatters.formatClock(context, info.nextPadaEpochMillis)
+    val nextLabel = if (info.currentPada < 4) {
+        "Next P${info.nextPadaNumber} (${info.nextPadaSyllable.substringBefore(" ")})"
+    } else {
+        "Next: ${info.nextNakshatra.nameEn} P1"
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = PureWhite
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 12.dp)
+        ) {
+            // Section header: PADA + Navamsa chip | Pada n/4 pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "PADA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Surface(
+                        color = SurfaceSubtle,
+                        shape = RoundedCornerShape(100.dp),
+                        border = BorderStroke(1.dp, HairlineBorder)
+                    ) {
+                        Text(
+                            text = "Navamsa ${info.navamsaSignSa}",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    color = YellowSoft,
+                    shape = RoundedCornerShape(100.dp),
+                    border = BorderStroke(1.dp, YellowBorder)
+                ) {
+                    Text(
+                        text = "Pada ${info.currentPada}/4",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = YellowText,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Active syllable & countdown
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = info.currentPadaSyllable,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = InkPrimary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = nextLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "in ${info.timeUntilNextPadaFormatted}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = YellowText,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "until $nextPadaTime",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 4-Segment Pada quarter selector indicator
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -203,75 +389,22 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Pada Progress & Navamsa D9 line (avoids duplicate countdown on Pada 4)
-            val padaRightLabel = if (info.currentPada < 4) {
-                "Next P${info.nextPadaNumber} in ${info.timeUntilNextPadaFormatted}"
-            } else {
-                "Next: ${info.nextNakshatra.nameEn}"
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = SurfaceSubtle,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, HairlineDivider)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = String.format(
-                            Locale.US,
-                            "Pada %d: %.1f%% · Navamsa %s",
-                            info.currentPada,
-                            info.padaProgressPercent,
-                            info.navamsaSignSa
-                        ),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = InkSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = padaRightLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = YellowText,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-
             Spacer(modifier = Modifier.height(12.dp))
 
-            val animatedProgress by animateFloatAsState(
-                targetValue = (info.progressPercent / 100f).coerceIn(0f, 1f),
-                animationSpec = tween(500),
-                label = "nakshatraProgress"
-            )
-
+            // Dedicated Pada elapsed bar (3° 20' quarter span)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = String.format(Locale.US, "Elapsed %.1f%% (%s)", info.progressPercent, info.degreesIntoNakshatraDms),
+                    text = String.format(Locale.US, "Elapsed %.1f%% (Pada %d)", info.padaProgressPercent, info.currentPada),
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkPrimary,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Left ${info.degreesRemainingDms}",
+                    text = String.format(Locale.US, "Left %.1f%%", padaRemainingPercent),
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkSecondary
                 )
@@ -280,45 +413,15 @@ fun HeroNakshatraCard(info: NakshatraInfo) {
             Spacer(modifier = Modifier.height(6.dp))
 
             LinearProgressIndicator(
-                progress = { animatedProgress },
+                progress = { animatedPadaProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
                 color = YellowPrimary,
                 trackColor = YellowTrack,
                 strokeCap = StrokeCap.Round
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 3-column Entry / Next / Total Duration strip (respects 12h/24h system setting)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceSubtle)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniStatCell(
-                    label = "ENTERED",
-                    value = TimeFormatters.formatDayAndClock(context, info.enteredAtEpochMillis),
-                    modifier = Modifier.weight(1f)
-                )
-                MiniStatCell(
-                    label = "ENDS IN ${info.timeUntilTransitionFormatted}",
-                    value = TimeFormatters.formatDayAndClock(context, info.nextTransitionEpochMillis),
-                    valueColor = YellowText,
-                    modifier = Modifier.weight(1.25f)
-                )
-                MiniStatCell(
-                    label = "DURATION",
-                    value = info.totalDurationFormatted,
-                    modifier = Modifier.weight(0.75f),
-                    alignEnd = true
-                )
-            }
         }
     }
 }

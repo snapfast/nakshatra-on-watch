@@ -30,8 +30,6 @@ import java.util.Locale
 
 @Composable
 fun AstronomicalTelemetryCard(info: NakshatraInfo) {
-    val phaseDirection = if (info.panchang.elongationDegrees in 0.0..180.0) "Waxing" else "Waning"
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = PureWhite
@@ -125,7 +123,7 @@ fun AstronomicalTelemetryCard(info: NakshatraInfo) {
                 TelemetryCell(
                     label = "MOON–SUN ELONGATION",
                     value = info.panchang.elongationDms,
-                    subValue = "$phaseDirection · ${info.panchang.moonPhaseName}",
+                    subValue = info.panchang.moonPhaseName,
                     modifier = Modifier.weight(1f)
                 )
             }

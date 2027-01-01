@@ -57,11 +57,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nakshatra.watch.R
 import com.nakshatra.watch.data.Nakshatra
 import com.nakshatra.watch.ui.components.AstronomicalTelemetryCard
-import com.nakshatra.watch.ui.components.HeroNakshatraCard
 import com.nakshatra.watch.ui.components.HoraCard
 import com.nakshatra.watch.ui.components.HoraLocationDialog
 import com.nakshatra.watch.ui.components.NakshatraListItem
 import com.nakshatra.watch.ui.components.NakshatraProfileCard
+import com.nakshatra.watch.ui.components.NakshatraSection
+import com.nakshatra.watch.ui.components.PadaSection
 import com.nakshatra.watch.ui.components.PanchangCard
 import com.nakshatra.watch.ui.components.SectionDivider
 import com.nakshatra.watch.ui.components.UpcomingScheduleCard
@@ -243,7 +244,9 @@ fun HomeScreen(
             ) {
                 when (activeTab) {
                     AppTab.TODAY -> {
-                        item { HeroNakshatraCard(info = info) }
+                        item { NakshatraSection(info = info) }
+                        item { SectionDivider() }
+                        item { PadaSection(info = info) }
                         item { SectionDivider() }
                         item {
                             HoraCard(
