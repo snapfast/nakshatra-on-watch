@@ -48,8 +48,8 @@ import com.nakshatra.watch.ui.theme.YellowTrack
 import java.util.Locale
 
 /**
- * Dedicated Nakshatra section with identity, Rashi/Lord badges, its own 13°20' elapsed bar,
- * and entry / exit / total duration strip.
+ * Dedicated Nakshatra section aligned to the same header, 2-line title, 5.dp bar,
+ * and footer grid as Pada and Hora.
  */
 @Composable
 fun NakshatraSection(info: NakshatraInfo) {
@@ -59,6 +59,8 @@ fun NakshatraSection(info: NakshatraInfo) {
         animationSpec = tween(500),
         label = "nakshatraProgress"
     )
+    val startedStr = TimeFormatters.formatDayAndClock(context, info.enteredAtEpochMillis)
+    val untilStr = TimeFormatters.formatDayAndClock(context, info.nextTransitionEpochMillis)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -69,94 +71,108 @@ fun NakshatraSection(info: NakshatraInfo) {
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp, vertical = 12.dp)
         ) {
-            // Section header: NAKSHATRA | #Index/27
+            // Header: NAKSHATRA + gray Rashi chip | yellow #Index/27 pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "NAKSHATRA",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                )
-                Text(
-                    text = "#${info.currentNakshatra.id}/27",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Primary Nakshatra title + stacked Rashi & Lord pills
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = info.currentNakshatra.nameEn,
-                        style = MaterialTheme.typography.displayMedium,
-                        color = InkPrimary,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${info.currentNakshatra.nameSa} · ${info.currentNakshatra.rulingPlanet}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = InkSecondary,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        color = YellowSoft,
-                        shape = RoundedCornerShape(100.dp)
-                    ) {
-                        Text(
-                            text = "${info.rashiNameSa} · ${info.degreeInRashiDms.substringBeforeLast("'")}'",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = YellowText,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    Text(
+                        text = "NAKSHATRA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp
+                    )
                     Surface(
                         color = SurfaceSubtle,
                         shape = RoundedCornerShape(100.dp),
                         border = BorderStroke(1.dp, HairlineBorder)
                     ) {
                         Text(
-                            text = "Lord: ${info.rashiLord}",
+                            text = "${info.rashiNameSa} · ${info.degreeInRashiDms.substringBeforeLast("'")}'",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = InkSecondary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
-                            softWrap = false
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Surface(
+                    color = YellowSoft,
+                    shape = RoundedCornerShape(100.dp),
+                    border = BorderStroke(1.dp, YellowBorder)
+                ) {
+                    Text(
+                        text = "#${info.currentNakshatra.id}/27",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = YellowText,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Dedicated Nakshatra elapsed bar (13° 20' span)
+            // 2-line title row matching Pada & Hora
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${info.currentNakshatra.nameEn} (${info.currentNakshatra.nameSa})",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Next ${info.nextNakshatra.nameEn} · ${info.currentNakshatra.rulingPlanet}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "in ${info.timeUntilTransitionFormatted}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = YellowText,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "until $untilStr",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Dedicated Nakshatra elapsed bar (5.dp unified height)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -181,40 +197,34 @@ fun NakshatraSection(info: NakshatraInfo) {
                 progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(3.dp)),
                 color = YellowPrimary,
                 trackColor = YellowTrack,
                 strokeCap = StrokeCap.Round
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Entry / Exit / Total Duration summary
+            // Clean footer row
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceSubtle)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                MiniStatCell(
-                    label = "ENTERED",
-                    value = TimeFormatters.formatDayAndClock(context, info.enteredAtEpochMillis),
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = "Began $startedStr · ${info.totalDurationFormatted}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                MiniStatCell(
-                    label = "ENDS IN ${info.timeUntilTransitionFormatted}",
-                    value = TimeFormatters.formatDayAndClock(context, info.nextTransitionEpochMillis),
-                    valueColor = YellowText,
-                    modifier = Modifier.weight(1.25f)
-                )
-                MiniStatCell(
-                    label = "DURATION",
-                    value = info.totalDurationFormatted,
-                    modifier = Modifier.weight(0.75f),
-                    alignEnd = true
+                Text(
+                    text = "Rashi Lord: ${info.rashiLord}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -222,8 +232,8 @@ fun NakshatraSection(info: NakshatraInfo) {
 }
 
 /**
- * Dedicated Pada section with active syllable, Navamsa (D9) chip, 4-quarter stepper,
- * its own 3°20' elapsed bar, and countdown to next Pada transition.
+ * Dedicated Pada section aligned to the same header, 2-line title, 5.dp bar,
+ * and spacing grid as Nakshatra and Hora.
  */
 @Composable
 fun PadaSection(info: NakshatraInfo) {
@@ -250,7 +260,7 @@ fun PadaSection(info: NakshatraInfo) {
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp, vertical = 12.dp)
         ) {
-            // Section header: PADA + Navamsa chip | Pada n/4 pill
+            // Header: PADA + gray Navamsa chip | yellow Pada n/4 pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -306,7 +316,7 @@ fun PadaSection(info: NakshatraInfo) {
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Active syllable & countdown
+            // 2-line title row matching Nakshatra & Hora
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -315,7 +325,7 @@ fun PadaSection(info: NakshatraInfo) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = info.currentPadaSyllable,
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.titleLarge,
                         color = InkPrimary,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -349,7 +359,7 @@ fun PadaSection(info: NakshatraInfo) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // 4-Segment Pada quarter selector indicator
             Row(
@@ -372,7 +382,7 @@ fun PadaSection(info: NakshatraInfo) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(5.dp)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(segmentColor)
                         )
@@ -389,9 +399,9 @@ fun PadaSection(info: NakshatraInfo) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Dedicated Pada elapsed bar (3° 20' quarter span)
+            // Dedicated Pada elapsed bar (5.dp unified height)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -416,7 +426,7 @@ fun PadaSection(info: NakshatraInfo) {
                 progress = { animatedPadaProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(5.dp)
                     .clip(RoundedCornerShape(3.dp)),
                 color = YellowPrimary,
                 trackColor = YellowTrack,
