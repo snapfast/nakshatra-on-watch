@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +64,7 @@ import com.nakshatra.watch.ui.components.HoraLocationDialog
 import com.nakshatra.watch.ui.components.NakshatraListItem
 import com.nakshatra.watch.ui.components.NakshatraProfileCard
 import com.nakshatra.watch.ui.components.NakshatraSection
+import com.nakshatra.watch.ui.components.PadaKnowledgeCard
 import com.nakshatra.watch.ui.components.PadaSection
 import com.nakshatra.watch.ui.components.PanchangCard
 import com.nakshatra.watch.ui.components.SectionDivider
@@ -104,6 +107,7 @@ fun HomeScreen(
     val coroutineScope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(AppTab.TODAY) }
     var expandedNakshatraId by remember { mutableStateOf<Int?>(null) }
+    var referenceQuery by remember { mutableStateOf("") }
     var showHoraLocationDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -266,21 +270,67 @@ fun HomeScreen(
                     }
 
                     AppTab.DETAILS -> {
-                        item { AstronomicalTelemetryCard(info = info) }
+                        val trimmed = referenceQuery.trim()
+                        val filteredNakshatras = if (trimmed.isEmpty()) {
+                            Nakshatra.ALL_27
+                        } else {
+                            Nakshatra.ALL_27.filter { nak ->
+                                nak.nameEn.contains(trimmed, ignoreCase = true) ||
+                                    nak.nameSa.contains(trimmed, ignoreCase = true) ||
+                                    nak.rulingPlanet.contains(trimmed, ignoreCase = true) ||
+                                    nak.rulingDeity.contains(trimmed, ignoreCase = true) ||
+                                    nak.primaryRashi.contains(trimmed, ignoreCase = true) ||
+                                    nak.padaSyllables.any { it.contains(trimmed, ignoreCase = true) }
+                            }
+                        }
+
+                        item { PadaKnowledgeCard(info = info) }
                         item { SectionDivider() }
                         item { NakshatraProfileCard(nakshatra = info.currentNakshatra, info = info) }
                         item { SectionDivider() }
+                        item { AstronomicalTelemetryCard(info = info) }
+                        item { SectionDivider() }
                         item {
-                            Text(
-                                text = "ALL 27 NAKSHATRAS",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = InkMuted,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.8.sp,
-                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
-                            )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "ALL 27 NAKSHATRAS · 108 PADAS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                    Text(
+                                        text = "${filteredNakshatras.size} shown",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = referenceQuery,
+                                    onValueChange = { referenceQuery = it },
+                                    placeholder = { Text("Search name, deity, planet, or syllable...") },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Search,
+                                            contentDescription = null,
+                                            tint = InkMuted,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
                         }
-                        items(Nakshatra.ALL_27, key = { it.id }) { nak ->
+                        items(filteredNakshatras, key = { it.id }) { nak ->
                             val isCurrent = nak.id == info.currentNakshatra.id
                             NakshatraListItem(
                                 nakshatra = nak,

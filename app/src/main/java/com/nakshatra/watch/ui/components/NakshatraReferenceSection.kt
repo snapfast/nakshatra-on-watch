@@ -25,17 +25,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nakshatra.watch.data.Nakshatra
+import com.nakshatra.watch.data.PadaKnowledge
 import com.nakshatra.watch.ui.theme.HairlineBorder
 import com.nakshatra.watch.ui.theme.HairlineDivider
 import com.nakshatra.watch.ui.theme.InkMuted
 import com.nakshatra.watch.ui.theme.InkPrimary
 import com.nakshatra.watch.ui.theme.InkSecondary
+import com.nakshatra.watch.ui.theme.PureWhite
 import com.nakshatra.watch.ui.theme.SurfaceSubtle
 import com.nakshatra.watch.ui.theme.YellowBorder
 import com.nakshatra.watch.ui.theme.YellowBright
@@ -50,6 +53,8 @@ fun NakshatraListItem(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit
 ) {
+    val padas = remember(nakshatra.id) { PadaKnowledge.allPadasFor(nakshatra) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -69,7 +74,7 @@ fun NakshatraListItem(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(if (isCurrent) YellowPrimary else SurfaceSubtle)
+                        .background(if (isCurrent) YellowPrimary else PureWhite)
                         .border(
                             width = if (isCurrent) 0.dp else 1.dp,
                             color = HairlineBorder,
@@ -134,8 +139,34 @@ fun NakshatraListItem(
                     AttributeRow("Nadi · Guna", "${nakshatra.nadi} · ${nakshatra.guna}")
                     Spacer(modifier = Modifier.height(4.dp))
                     AttributeRow("Rashi", nakshatra.primaryRashi)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    AttributeRow("Pada Syllables", nakshatra.padaSyllables.joinToString(" · "))
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = HairlineBorder)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "ALL 4 PADAS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkMuted,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    padas.forEachIndexed { idx, detail ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = PureWhite,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, HairlineDivider)
+                        ) {
+                            Box(modifier = Modifier.padding(10.dp)) {
+                                PadaDetailContent(detail = detail, showCompactHeader = true)
+                            }
+                        }
+                        if (idx < padas.lastIndex) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
                 }
             }
         }
