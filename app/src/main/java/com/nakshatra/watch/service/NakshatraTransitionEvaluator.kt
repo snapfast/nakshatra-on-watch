@@ -5,10 +5,68 @@ import com.nakshatra.watch.data.Nakshatra
 import com.nakshatra.watch.data.NakshatraInfo
 
 /**
+ * Pure decision result produced by [NakshatraTransitionEvaluator.evaluate].
+ */
+data class TransitionDecision(
+    val shouldNotifyNakshatra: Boolean,
+    val shouldNotifyPada: Boolean,
+    val shouldNotifyHora: Boolean,
+    val nextStoredNakshatraIndex: Int,
+    val nextStoredPada: Int,
+    val nextStoredHoraKey: String
+)
+
+/**
  * Shared transition evaluation helper used by WorkManager, Foreground Service,
  * and AlarmManager receivers to consistently detect Nakshatra, Pada, and Hora changes.
  */
 object NakshatraTransitionEvaluator {
+
+    /**
+     * Pure, unit-testable state transition evaluator with zero Android dependencies.
+     */
+    fun evaluate(
+        previousNakshatraIndex: Int,
+        previousPada: Int,
+        previousHoraKey: String?,
+        currentNakshatraIndex: Int,
+        currentPada: Int,
+        currentHoraKey: String,
+        isNakshatraAlertEnabled: Boolean,
+        isPadaAlertEnabled: Boolean,
+        isHoraAlertEnabled: Boolean
+    ): TransitionDecision {
+        var notifyNakshatra = false
+        var notifyPada = false
+
+        when {
+            previousNakshatraIndex < 0 -> {
+                // First observation seeds state without firing spurious alerts
+            }
+            previousNakshatraIndex != currentNakshatraIndex -> {
+                notifyNakshatra = isNakshatraAlertEnabled
+            }
+            previousPada !in 1..4 -> {
+                // Seed missing Pada without firing spurious alert
+            }
+            previousPada != currentPada -> {
+                notifyPada = isPadaAlertEnabled
+            }
+        }
+
+        val notifyHora = previousHoraKey != null &&
+            previousHoraKey != currentHoraKey &&
+            isHoraAlertEnabled
+
+        return TransitionDecision(
+            shouldNotifyNakshatra = notifyNakshatra,
+            shouldNotifyPada = notifyPada,
+            shouldNotifyHora = notifyHora,
+            nextStoredNakshatraIndex = currentNakshatraIndex,
+            nextStoredPada = currentPada,
+            nextStoredHoraKey = currentHoraKey
+        )
+    }
 
     fun evaluateAndNotify(context: Context, info: NakshatraInfo) {
         val prefs = NakshatraPreferences.getInstance(context)
@@ -16,52 +74,41 @@ object NakshatraTransitionEvaluator {
 
         val previousIndex = prefs.lastKnownNakshatraIndex
         val previousPada = prefs.lastKnownPada
-        val currentIndex = info.currentNakshatra.index
-        val currentPada = info.currentPada
-
-        when {
-            previousIndex < 0 -> {
-                prefs.lastKnownNakshatraIndex = currentIndex
-                prefs.lastKnownPada = currentPada
-            }
-            previousIndex != currentIndex -> {
-                val oldNakshatra = Nakshatra.getByIndex(previousIndex)
-                if (prefs.isNakshatraAlertEnabled) {
-                    NakshatraNotificationHelper.sendTransitionNotification(
-                        context = context,
-                        oldNakshatra = oldNakshatra,
-                        newNakshatra = info.currentNakshatra,
-                        newPada = currentPada
-                    )
-                }
-                prefs.lastKnownNakshatraIndex = currentIndex
-                prefs.lastKnownPada = currentPada
-            }
-            previousPada !in 1..4 -> {
-                prefs.lastKnownPada = currentPada
-            }
-            previousPada != currentPada -> {
-                if (prefs.isPadaAlertEnabled) {
-                    NakshatraNotificationHelper.sendPadaChangeNotification(
-                        context = context,
-                        oldPada = previousPada,
-                        info = info
-                    )
-                }
-                prefs.lastKnownPada = currentPada
-            }
-        }
-
-        // Planetary Hora shift evaluation
         val currentHoraKey = "${info.hora.sunriseEpochMillis}_${info.hora.currentHora.indexInDay}"
-        val previousHoraKey = prefs.lastKnownHoraKey
-        if (previousHoraKey == null) {
-            prefs.lastKnownHoraKey = currentHoraKey
-        } else if (previousHoraKey != currentHoraKey) {
-            if (prefs.isHoraAlertEnabled) {
-                NakshatraNotificationHelper.sendHoraChangeNotification(context, info)
-            }
-            prefs.lastKnownHoraKey = currentHoraKey
+
+        val decision = evaluate(
+            previousNakshatraIndex = previousIndex,
+            previousPada = previousPada,
+            previousHoraKey = prefs.lastKnownHoraKey,
+            currentNakshatraIndex = info.currentNakshatra.index,
+            currentPada = info.currentPada,
+            currentHoraKey = currentHoraKey,
+            isNakshatraAlertEnabled = prefs.isNakshatraAlertEnabled,
+            isPadaAlertEnabled = prefs.isPadaAlertEnabled,
+            isHoraAlertEnabled = prefs.isHoraAlertEnabled
+        )
+
+        if (decision.shouldNotifyNakshatra) {
+            NakshatraNotificationHelper.sendTransitionNotification(
+                context = context,
+                oldNakshatra = Nakshatra.getByIndex(previousIndex),
+                newNakshatra = info.currentNakshatra,
+                newPada = info.currentPada
+            )
+        } else if (decision.shouldNotifyPada) {
+            NakshatraNotificationHelper.sendPadaChangeNotification(
+                context = context,
+                oldPada = previousPada,
+                info = info
+            )
         }
+
+        if (decision.shouldNotifyHora) {
+            NakshatraNotificationHelper.sendHoraChangeNotification(context, info)
+        }
+
+        prefs.lastKnownNakshatraIndex = decision.nextStoredNakshatraIndex
+        prefs.lastKnownPada = decision.nextStoredPada
+        prefs.lastKnownHoraKey = decision.nextStoredHoraKey
     }
 }

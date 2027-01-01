@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import com.nakshatra.watch.astronomy.NakshatraCalculator
 import com.nakshatra.watch.data.NakshatraInfo
+import com.nakshatra.watch.widget.NakshatraWidgetProvider
 import kotlin.math.abs
 
 /**
@@ -25,6 +26,7 @@ class NakshatraAlarmReceiver : BroadcastReceiver() {
 
         NakshatraTransitionEvaluator.evaluateAndNotify(context, info)
         NakshatraMonitorService.updateNotificationIfRunning(context, info)
+        NakshatraWidgetProvider.updateAllWidgets(context, info)
         scheduleNextAlarms(context, info)
         prefs.lastCheckTimestamp = now
     }

@@ -14,6 +14,7 @@ import com.nakshatra.watch.service.NakshatraCheckWorker
 import com.nakshatra.watch.service.NakshatraMonitorService
 import com.nakshatra.watch.service.NakshatraNotificationHelper
 import com.nakshatra.watch.service.NakshatraPreferences
+import com.nakshatra.watch.widget.NakshatraWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,7 @@ class NakshatraViewModel(application: Application) : AndroidViewModel(applicatio
 
             withContext(Dispatchers.IO) {
                 NakshatraAlarmReceiver.scheduleNextAlarms(getApplication(), info)
+                NakshatraWidgetProvider.updateAllWidgets(getApplication(), info)
             }
         }
     }
